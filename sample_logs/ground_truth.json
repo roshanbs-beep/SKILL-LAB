@@ -1,0 +1,149 @@
+{
+  "generated_sample_data": true,
+  "seed": 42,
+  "incidents": [
+    {
+      "id": "01_db_pool_exhausted",
+      "title": "01. DB Connection Pool Exhausted",
+      "file": "01_db_pool_exhausted.log",
+      "generated": true,
+      "line_count": 3735,
+      "service_hint": "payments-api",
+      "root_cause_label": "DB connection pool exhausted",
+      "description": "Long-running transactions held connections open until PostgreSQL pool (max=20) saturated, triggering timeouts, retry storms, and checkout HTTP 500s.",
+      "keywords": [
+        "pool",
+        "exhausted",
+        "connection",
+        "timeout",
+        "payments-api"
+      ]
+    },
+    {
+      "id": "02_slow_query_deploy",
+      "title": "02. Slow Query After Deploy",
+      "file": "02_slow_query_deploy.log",
+      "generated": true,
+      "line_count": 3400,
+      "service_hint": "billing-worker",
+      "root_cause_label": "Slow query after a deploy",
+      "description": "Release v2.14.0 shipped an unindexed query on the invoices table, causing Postgres lock wait timeouts and dead-letter queue buildup.",
+      "keywords": [
+        "deploy",
+        "v2.14.0",
+        "slow",
+        "query",
+        "index",
+        "lock"
+      ]
+    },
+    {
+      "id": "03_db_network_interruption",
+      "title": "03. Short Network Interruption to DB",
+      "file": "03_db_network_interruption.log",
+      "generated": true,
+      "line_count": 3500,
+      "service_hint": "orders-api",
+      "root_cause_label": "Short network interruption to the DB",
+      "description": "Transient packet loss and TCP reset to db-primary.internal caused socket ECONNRESET / OperationalError bursts followed by auto-recovery.",
+      "keywords": [
+        "network",
+        "reset",
+        "econnreset",
+        "db-primary",
+        "socket",
+        "timeout"
+      ]
+    },
+    {
+      "id": "04_memory_leak_oom",
+      "title": "04. Memory Leak Leading to OOM Kill",
+      "file": "04_memory_leak_oom.log",
+      "generated": true,
+      "line_count": 3300,
+      "service_hint": "export-api",
+      "root_cause_label": "Memory leak leading to OOM kill",
+      "description": "Unbounded in-memory export buffer grew RSS until the kernel cgroup OOM-killer sent SIGKILL to Gunicorn workers, causing Nginx 502 Bad Gateway errors.",
+      "keywords": [
+        "memory",
+        "oom",
+        "killed",
+        "sigkill",
+        "502",
+        "upstream"
+      ]
+    },
+    {
+      "id": "05_expired_tls_cert",
+      "title": "05. Expired TLS Certificate on Upstream",
+      "file": "05_expired_tls_cert.log",
+      "generated": true,
+      "line_count": 3400,
+      "service_hint": "edge-proxy",
+      "root_cause_label": "Expired TLS certificate on an upstream",
+      "description": "The internal TLS certificate for token-issuer.internal expired, causing x509 handshake failures and 503 Service Unavailable responses.",
+      "keywords": [
+        "tls",
+        "certificate",
+        "expired",
+        "x509",
+        "handshake",
+        "503"
+      ]
+    },
+    {
+      "id": "06_redis_cache_stampede",
+      "title": "06. Redis Cache Outage Causing DB Stampede",
+      "file": "06_redis_cache_stampede.log",
+      "generated": true,
+      "line_count": 3500,
+      "service_hint": "catalog-api",
+      "root_cause_label": "Redis cache outage causing a DB stampede",
+      "description": "Redis primary became unreachable (ConnectionError), causing 100% cache misses that flooded PostgreSQL with duplicate catalog queries.",
+      "keywords": [
+        "redis",
+        "cache",
+        "connectionerror",
+        "stampede",
+        "postgres",
+        "overload"
+      ]
+    },
+    {
+      "id": "07_bad_config_deploy",
+      "title": "07. Bad Config in Deploy (Missing Env Var)",
+      "file": "07_bad_config_deploy.log",
+      "generated": true,
+      "line_count": 3200,
+      "service_hint": "webhook-service",
+      "root_cause_label": "Bad config in a deploy (missing env var)",
+      "description": "Deployment v4.8.2 omitted the required STRIPE_WEBHOOK_SECRET environment variable, raising KeyError on every event and crashing worker startup.",
+      "keywords": [
+        "config",
+        "env",
+        "keyerror",
+        "stripe_webhook_secret",
+        "deploy",
+        "v4.8.2"
+      ]
+    },
+    {
+      "id": "08_disk_full_volume",
+      "title": "08. Disk Full on Log or DB Volume",
+      "file": "08_disk_full_volume.log",
+      "generated": true,
+      "line_count": 3400,
+      "service_hint": "ledger-db",
+      "root_cause_label": "Disk full on a log or DB volume",
+      "description": "Volume /var/lib/postgresql/data reached 100% capacity, causing ENOSPC No space left on device errors on WAL writes and transaction rollbacks.",
+      "keywords": [
+        "disk",
+        "enospc",
+        "no space left on device",
+        "volume",
+        "wal",
+        "write"
+      ]
+    }
+  ]
+}

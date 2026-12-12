@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LogLens — Incident Log Analyzer</title>
+    <meta
+      name="description"
+      content="LogLens AI-powered incident log compression, timeline reconstruction, and root-cause triage for on-call engineers."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Primary navigation">
+        <div class="sidebar-header">
+          <span class="brand-name">LogLens</span>
+          <span class="brand-sub">On-Call Triage</span>
+        </div>
+
+        <nav class="nav-list">
+          <button type="button" class="nav-item active" data-view="analyze">Analyze</button>
+          <button type="button" class="nav-item" data-view="history">History</button>
+          <button type="button" class="nav-item" data-view="samples">Sample Incidents</button>
+          <button type="button" class="nav-item" data-view="evaluation">Evaluation</button>
+          <button type="button" class="nav-item" data-view="settings">Settings</button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <button id="theme-toggle-btn" type="button" class="btn-secondary btn-full">
+            Toggle Dark Mode
+          </button>
+        </div>
+      </aside>
+
+      <div class="main-area">
+        <header class="topbar">
+          <div class="topbar-title-group">
+            <h1 id="page-title" class="page-title">Analyze Incident</h1>
+            <span id="provider-label" class="muted-meta"></span>
+          </div>
+          <div class="topbar-actions">
+            <button id="reset-btn" type="button" class="btn-secondary">Reset</button>
+          </div>
+        </header>
+
+        <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+        <section id="view-analyze" class="view-section">
+          <div class="analyze-grid">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Incident Log Analyzer</h2>
+                  <p class="card-subtitle">
+                    Paste raw logs or upload a file. Pre-processing deduplicates, clusters, and extracts stack traces locally.
+                  </p>
+                </div>
+              </div>
+
+              <div class="form-row-inline">
+                <div class="field-group flex-1">
+                  <label for="sample-select" class="field-label">Load sample incident</label>
+                  <select id="sample-select" class="input-control">
+                    <option value="">Select generated incident...</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="file-input" class="field-label">Upload .log file</label>
+                  <label for="file-input" class="file-btn">
+                    <span>Choose file</span>
+                    <input
+                      id="file-input"
+                      type="file"
+                      accept=".log,.txt,.out,.json,.ndjson,text/plain,application/json"
+                      class="sr-only"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div id="file-meta" class="file-meta hidden"></div>
+
+              <div class="field-group">
+                <label for="log-input" class="field-label">Logs</label>
+                <textarea
+                  id="log-input"
+                  class="log-textarea"
+                  spellcheck="false"
+                  placeholder="Paste nginx, Python, or DB logs here..."
+                ></textarea>
+              </div>
+
+              <div class="options-row">
+                <div class="field-group">
+                  <label for="service-input" class="field-label">Service</label>
+                  <input
+                    id="service-input"
+                    type="text"
+                    class="input-control"
+                    value="payments-api"
+                    placeholder="all or service name"
+                    maxlength="120"
+                  />
+                </div>
+
+                <div class="field-group">
+                  <label for="window-select" class="field-label">Window</label>
+                  <select id="window-select" class="input-control">
+                    <option value="15">Last 15 min</option>
+                    <option value="60" selected>Last 1 hour</option>
+                    <option value="360">Last 6 hours</option>
+                    <option value="1440">Last 24 hours</option>
+                    <option value="">All</option>
+                  </select>
+                </div>
+
+                <div class="field-group">
+                  <label for="topn-input" class="field-label">Top-N patterns</label>
+                  <input
+                    id="topn-input"
+                    type="number"
+                    class="input-control"
+                    min="1"
+                    max="50"
+                    value="15"
+                  />
+                </div>
+              </div>
+
+              <div class="action-bar">
+                <button id="analyze-btn" type="button" class="btn-primary flex-1">
+                  Analyze incident
+                </button>
+                <button id="condense-only-btn" type="button" class="btn-secondary">
+                  Preview condensation
+                </button>
+              </div>
+
+              <div id="stage-indicator" class="stage-box hidden" aria-live="polite">
+                <div class="spinner" aria-hidden="true"></div>
+                <span id="stage-text">Parsing logs...</span>
+              </div>
+
+              <div id="error-banner" class="alert alert-error hidden" role="alert"></div>
+              <div id="warnings-banner" class="alert alert-warn hidden" role="status"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Incident Log Analyzer: Result</h2>
+                  <p id="result-meta" class="card-subtitle">
+                    Run an analysis to view timeline, ranked hypotheses, and token reduction metrics.
+                  </p>
+                </div>
+                <div id="result-actions" class="header-actions hidden">
+                  <button id="export-json-btn" type="button" class="btn-secondary btn-sm">Export JSON</button>
+                  <button id="export-csv-btn" type="button" class="btn-secondary btn-sm">Export CSV</button>
+                </div>
+              </div>
+
+              <div id="result-empty" class="empty-state">
+                <p>No analysis rendered yet. Paste logs or load one of the 8 generated sample incidents on the left.</p>
+              </div>
+
+              <div id="result-skeleton" class="skeleton-wrap hidden">
+                <div class="skeleton-line wide"></div>
+                <div class="skeleton-line"></div>
+                <div class="skeleton-line"></div>
+                <div class="skeleton-line short"></div>
+              </div>
+
+              <div id="result-content" class="hidden">
+                <div id="validation-box" class="validation-box"></div>
+                <div id="stats-bar" class="stats-bar"></div>
+
+                <div class="result-block">
+                  <div class="block-header">
+                    <h3 class="block-title">Incident timeline</h3>
+                    <div class="legend-row">
+                      <span class="legend-item sev-error">ERROR</span>
+                      <span class="legend-item sev-warn">WARN</span>
+                      <span class="legend-item sev-info">INFO</span>
+                      <button id="expand-timeline-btn" type="button" class="btn-link">Expand all</button>
+                      <button id="collapse-timeline-btn" type="button" class="btn-link">Collapse all</button>
+                    </div>
+                  </div>
+                  <ol id="timeline-list" class="timeline-list"></ol>
+                </div>
+
+                <div class="result-block">
+                  <h3 class="block-title">Likely root causes</h3>
+                  <ol id="causes-list" class="causes-list"></ol>
+                </div>
+
+                <div class="result-block">
+                  <h3 class="block-title">Suggested next steps</h3>
+                  <ul id="steps-list" class="steps-list"></ul>
+                </div>
+
+                <details class="model-saw">
+                  <summary class="model-saw-summary">What the model saw (condensed JSON)</summary>
+                  <pre id="condensed-json-pre" class="json-pre"></pre>
+                </details>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-history" class="view-section hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Analysis History (SQLite)</h2>
+                <p class="card-subtitle">Saved analyses without raw log storage. Search, filter, inspect, or export.</p>
+              </div>
+              <button id="refresh-history-btn" type="button" class="btn-secondary btn-sm">Refresh</button>
+            </div>
+
+            <div class="history-filters">
+              <input id="history-search" type="text" class="input-control" placeholder="Search service, hypothesis, or ID..." />
+              <select id="history-status" class="input-control">
+                <option value="">All validation statuses</option>
+                <option value="GROUNDED">GROUNDED</option>
+                <option value="REVIEW_REQUIRED">REVIEW_REQUIRED</option>
+              </select>
+              <select id="history-sort" class="input-control">
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="reduction_desc">Highest reduction %</option>
+                <option value="tokens_desc">Most raw tokens</option>
+              </select>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Service</th>
+                    <th>Top Hypothesis</th>
+                    <th>Tokens (Raw / Cond)</th>
+                    <th>Reduction</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-samples" class="view-section hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Generated Sample Incidents (8 Planted Outages)</h2>
+                <p class="card-subtitle">
+                  Synthetic 3,200–3,735 line outage logs generated with a fixed seed (seed=42) for reproducible benchmarking. Clearly marked as generated sample data.
+                </p>
+              </div>
+            </div>
+            <div id="samples-grid" class="samples-grid"></div>
+          </div>
+        </section>
+
+        <section id="view-evaluation" class="view-section hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Benchmark Evaluation (X, Y, Z)</h2>
+                <p id="eval-note" class="card-subtitle">Loading evaluation report...</p>
+              </div>
+              <button id="refresh-eval-btn" type="button" class="btn-secondary btn-sm">Refresh</button>
+            </div>
+
+            <div id="eval-summary-bar" class="stats-bar"></div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Incident</th>
+                    <th>Planted Cause</th>
+                    <th>Predicted Top Cause</th>
+                    <th>Top-1</th>
+                    <th>Top-3</th>
+                    <th>Signal Kept</th>
+                    <th>Raw Tokens</th>
+                    <th>Condensed</th>
+                    <th>Reduction</th>
+                    <th>Latency</th>
+                  </tr>
+                </thead>
+                <tbody id="eval-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-settings" class="view-section hidden">
+          <div class="card settings-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Settings</h2>
+                <p class="card-subtitle">Configure backend API URL, theme preference, and check server health.</p>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="api-base-input" class="field-label">API_BASE URL</label>
+              <input id="api-base-input" type="text" class="input-control" placeholder="http://localhost:8000" />
+            </div>
+
+            <div class="action-bar">
+              <button id="save-settings-btn" type="button" class="btn-primary">Save settings</button>
+              <button id="check-health-btn" type="button" class="btn-secondary">Check backend health</button>
+            </div>
+
+            <pre id="health-output" class="json-pre hidden"></pre>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

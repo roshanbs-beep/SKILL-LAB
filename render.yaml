@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: loglens-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: LLM_PROVIDER
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: MODEL_NAME
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: MAX_INPUT_BYTES
+        sync: false
+      - key: RATE_LIMIT
+        sync: false
+      - key: LLM_TIMEOUT_SECONDS
+        sync: false

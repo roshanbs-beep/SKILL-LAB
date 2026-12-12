@@ -1,0 +1,6 @@
+{
+  "name": "Incident Log Analyzer",
+  "description": "On-call incident log compression pipeline and LLM root-cause triage console with collapsible timeline and severity coding.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

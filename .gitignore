@@ -1,0 +1,36 @@
+# Environment & Credentials (never commit secrets)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+
+# Databases & Temp
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.tmp
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+
+# Node / AI Studio preview build artifacts
+node_modules/
+build/
+dist/
+coverage/
+
+# OS & generic logs (keep sample_logs/*.log)
+.DS_Store
+*.log
+!sample_logs/*.log
+.aistudio/
